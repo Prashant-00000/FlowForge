@@ -1,0 +1,18 @@
+{
+  "name": "Scheduled report generation",
+  "description": "Fetch weekday report data and notify the operations team with the resulting rows.",
+  "nodes": [
+    { "id": "schedule", "type": "scheduled_trigger", "label": "Weekday schedule", "config": { "cron": "0 6 * * 1-5", "timezone": "UTC" }, "position": { "x": 0, "y": 140 } },
+    { "id": "fetch-report", "type": "http_request", "label": "Fetch report", "config": { "method": "GET", "url": "https://api.example.test/v1/reports/daily" }, "position": { "x": 250, "y": 140 } },
+    { "id": "extract-rows", "type": "extract_json", "label": "Extract report rows", "config": { "json_path": "$.rows", "output_key": "report_rows" }, "position": { "x": 500, "y": 140 } },
+    { "id": "notify", "type": "notification", "label": "Send report notice", "config": { "channel": "email", "target": "operations@example.test", "message": "The scheduled report is ready for review." }, "position": { "x": 750, "y": 140 } },
+    { "id": "finish", "type": "end", "label": "Complete", "config": {}, "position": { "x": 1000, "y": 140 } }
+  ],
+  "edges": [
+    { "id": "schedule-fetch", "source": "schedule", "target": "fetch-report" },
+    { "id": "fetch-extract", "source": "fetch-report", "target": "extract-rows" },
+    { "id": "extract-notify", "source": "extract-rows", "target": "notify" },
+    { "id": "notify-finish", "source": "notify", "target": "finish" }
+  ],
+  "variables": []
+}

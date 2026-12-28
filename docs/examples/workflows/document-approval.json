@@ -1,0 +1,21 @@
+{
+  "name": "Document approval",
+  "description": "Request an owner decision and notify the relevant team according to the approval result.",
+  "nodes": [
+    { "id": "webhook", "type": "webhook_trigger", "label": "Document submitted", "config": { "path": "/documents/approval", "method": "POST" }, "position": { "x": 0, "y": 180 } },
+    { "id": "approval", "type": "approval", "label": "Owner review", "config": { "title": "Review submitted document", "approver_role": "owner", "instructions": "Check the document details and approve or reject the request." }, "position": { "x": 260, "y": 180 } },
+    { "id": "check-result", "type": "condition", "label": "Check decision", "config": { "field": "$.approved", "operator": "equals", "value": true }, "position": { "x": 520, "y": 180 } },
+    { "id": "approved-notice", "type": "notification", "label": "Approval notice", "config": { "channel": "in_app", "target": "document-owners", "message": "The submitted document was approved." }, "position": { "x": 780, "y": 80 } },
+    { "id": "rejected-notice", "type": "notification", "label": "Rejection notice", "config": { "channel": "in_app", "target": "document-submitters", "message": "The submitted document was not approved." }, "position": { "x": 780, "y": 280 } },
+    { "id": "finish", "type": "end", "label": "Complete", "config": {}, "position": { "x": 1040, "y": 180 } }
+  ],
+  "edges": [
+    { "id": "webhook-approval", "source": "webhook", "target": "approval" },
+    { "id": "approval-condition", "source": "approval", "target": "check-result" },
+    { "id": "approved-route", "source": "check-result", "target": "approved-notice", "sourceHandle": "true", "label": "true" },
+    { "id": "rejected-route", "source": "check-result", "target": "rejected-notice", "sourceHandle": "false", "label": "false" },
+    { "id": "approved-finish", "source": "approved-notice", "target": "finish" },
+    { "id": "rejected-finish", "source": "rejected-notice", "target": "finish" }
+  ],
+  "variables": []
+}

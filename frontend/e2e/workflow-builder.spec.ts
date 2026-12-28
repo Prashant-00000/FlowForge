@@ -1,0 +1,81 @@
+import { expect, test } from '@playwright/test'
+
+test('creates, saves, validates, publishes and views an immutable workflow version', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  const email = `phase3-builder-${suffix}@example.com`
+
+  await page.goto('/register')
+  await page.getByLabel('Full name').fill('Phase Three Builder')
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password').fill('phase-three-test-password-2026')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Your workspaces' })).toBeVisible({ timeout: 15_000 })
+
+  await page.getByLabel('Workspace name').fill(`Workflow workspace ${suffix}`)
+  await page.getByRole('button', { name: 'Create workspace' }).click()
+  await page.getByRole('link', { name: 'Manage workflows' }).click()
+  await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible()
+  await page.getByRole('button', { name: 'Create workflow' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Node palette' })).toBeVisible()
+  await page.getByLabel('Workflow name').fill('Customer onboarding')
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await page.getByRole('button', { name: 'Manual Trigger' }).click()
+  await page.getByRole('button', { name: 'End' }).click()
+  await page.getByRole('button', { name: /Http Request/ }).click()
+  await page.getByLabel('Method').selectOption('POST')
+  await page.getByLabel('Url').fill('https://api.example.com/onboard')
+  await expect(page.locator('.react-flow__node')).toHaveCount(3)
+  await expect(page.getByText('Unsaved changes')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText('Draft saved')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.react-flow__node')).toHaveCount(3)
+  const request = page.locator('.react-flow__node').filter({ hasText: 'Http Request' })
+  await request.click()
+  await expect(page.getByLabel('Url')).toHaveValue('https://api.example.com/onboard')
+
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByText('terminal_invalid').first()).toBeVisible()
+  await expect(page.getByText(/Resolve validation errors before publishing/)).toBeVisible()
+
+  const trigger = page.locator('.react-flow__node').filter({ hasText: 'Manual Trigger' })
+  const end = page.locator('.react-flow__node').filter({ hasText: 'End' })
+  await trigger.locator('.react-flow__handle-bottom').dragTo(request.locator('.react-flow__handle-top'))
+  await request.locator('.react-flow__handle-bottom').dragTo(end.locator('.react-flow__handle-top'))
+  await expect(page.locator('.react-flow__edge')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Validate' }).click()
+  await expect(page.getByRole('heading', { name: 'Graph is valid' })).toBeVisible()
+
+  await expect(page.getByText('Draft synchronized.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByText('Immutable published snapshot')).toBeVisible()
+  await expect(page.getByLabel('Workflow name')).toHaveValue('Customer onboarding')
+  await expect(page.getByLabel('Workflow name')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Version history' })).toBeVisible()
+  await page.getByRole('link', { name: 'Version history' }).click()
+  await expect(page.getByRole('heading', { name: 'Customer onboarding' })).toBeVisible()
+  await expect(page.getByText('v1')).toBeVisible()
+  await page.getByRole('link', { name: 'View immutable version' }).click()
+  await expect(page.getByText('Immutable published snapshot')).toBeVisible()
+  await page.getByRole('link', { name: 'Version history' }).click()
+  await page.getByRole('link', { name: 'Workflows' }).click()
+
+  const originalRow = page.getByRole('row').filter({ hasText: 'Customer onboarding' })
+  await originalRow.getByRole('button', { name: 'Duplicate' }).click()
+  await expect(page.getByLabel('Workflow name')).toHaveValue('Copy of Customer onboarding')
+  await page.getByRole('link', { name: 'Workflows' }).click()
+  const copyRow = page.getByRole('row').filter({ hasText: 'Copy of Customer onboarding' })
+  await expect(copyRow).toBeVisible()
+  page.once('dialog', (dialog) => dialog.accept())
+  await copyRow.getByRole('button', { name: 'Archive' }).click()
+  await expect(copyRow).toHaveCount(0)
+  await page.getByLabel('Workflow status filter').selectOption('archived')
+  await expect(page.getByRole('row').filter({ hasText: 'Copy of Customer onboarding' }))
+    .toContainText('archived')
+})

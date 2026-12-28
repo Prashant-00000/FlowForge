@@ -1,0 +1,17 @@
+{
+  "name": "Support ticket escalation",
+  "description": "Accept ticket webhooks and route urgent tickets to an in-app escalation notice.",
+  "nodes": [
+    { "id": "webhook", "type": "webhook_trigger", "label": "Ticket webhook", "config": { "path": "/support/tickets", "method": "POST" }, "position": { "x": 0, "y": 160 } },
+    { "id": "check-priority", "type": "condition", "label": "Check urgency", "config": { "field": "$.priority", "operator": "equals", "value": "urgent" }, "position": { "x": 260, "y": 160 } },
+    { "id": "escalate", "type": "notification", "label": "Escalate ticket", "config": { "channel": "in_app", "target": "support-leads", "message": "An urgent support ticket needs attention." }, "position": { "x": 540, "y": 50 } },
+    { "id": "finish", "type": "end", "label": "Complete", "config": {}, "position": { "x": 820, "y": 160 } }
+  ],
+  "edges": [
+    { "id": "webhook-check", "source": "webhook", "target": "check-priority" },
+    { "id": "urgent-escalate", "source": "check-priority", "target": "escalate", "sourceHandle": "true", "label": "true" },
+    { "id": "normal-finish", "source": "check-priority", "target": "finish", "sourceHandle": "false", "label": "false" },
+    { "id": "escalate-finish", "source": "escalate", "target": "finish" }
+  ],
+  "variables": []
+}

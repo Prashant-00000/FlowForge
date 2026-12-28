@@ -1,0 +1,17 @@
+{
+  "name": "Order processing",
+  "description": "Route a submitted order to a review notification when its total is positive.",
+  "nodes": [
+    { "id": "start", "type": "manual_trigger", "label": "Order received", "config": {}, "position": { "x": 0, "y": 180 } },
+    { "id": "check-total", "type": "condition", "label": "Check order total", "config": { "field": "$.order.total", "operator": "greater_than", "value": 0 }, "position": { "x": 260, "y": 180 } },
+    { "id": "notify", "type": "notification", "label": "Notify order team", "config": { "channel": "in_app", "target": "order-operations", "message": "A new order is ready for review." }, "position": { "x": 540, "y": 80 } },
+    { "id": "finish", "type": "end", "label": "Complete", "config": {}, "position": { "x": 820, "y": 180 } }
+  ],
+  "edges": [
+    { "id": "start-check", "source": "start", "target": "check-total" },
+    { "id": "check-notify", "source": "check-total", "target": "notify", "sourceHandle": "true", "label": "true" },
+    { "id": "check-finish", "source": "check-total", "target": "finish", "sourceHandle": "false", "label": "false" },
+    { "id": "notify-finish", "source": "notify", "target": "finish" }
+  ],
+  "variables": []
+}

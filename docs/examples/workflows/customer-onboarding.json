@@ -1,0 +1,16 @@
+{
+  "name": "Customer onboarding",
+  "description": "Validate and map a new customer record before sending it to the customer service API.",
+  "nodes": [
+    { "id": "start", "type": "manual_trigger", "label": "New customer", "config": {}, "position": { "x": 0, "y": 120 } },
+    { "id": "create-customer", "type": "http_request", "label": "Create customer record", "config": { "method": "POST", "url": "https://api.example.test/v1/customers", "credential_ref": "customer-api-token" }, "position": { "x": 260, "y": 120 } },
+    { "id": "map-result", "type": "transform", "label": "Map customer fields", "config": { "operation": "map", "mappings": { "customer_id": "$.id", "status": "$.status" } }, "position": { "x": 520, "y": 120 } },
+    { "id": "finish", "type": "end", "label": "Complete", "config": {}, "position": { "x": 780, "y": 120 } }
+  ],
+  "edges": [
+    { "id": "start-create", "source": "start", "target": "create-customer" },
+    { "id": "create-map", "source": "create-customer", "target": "map-result" },
+    { "id": "map-finish", "source": "map-result", "target": "finish" }
+  ],
+  "variables": []
+}
